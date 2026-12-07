@@ -65,7 +65,7 @@ export function ParameterPanel({ scenario, onChange }: ParameterPanelProps) {
           max={20}
           step={0.1}
           editable
-          inputMax={40}
+          inputMax={1000}
           suffix="%"
           precision={1}
           note={earNote}
@@ -78,7 +78,7 @@ export function ParameterPanel({ scenario, onChange }: ParameterPanelProps) {
           max={60}
           step={1}
           editable
-          inputMax={100}
+          inputMax={1000}
           suffix="years"
         />
 

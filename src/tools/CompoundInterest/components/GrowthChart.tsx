@@ -75,6 +75,8 @@ function FvChart({ scenario, results, overlayHeader, title, expandSignal }: Grow
     <ChartFrame
       ratio={0.52}
       figure="Figure 1."
+      // Room for tick labels in scientific notation ("$1.5×10²⁸").
+      margin={maxY >= 1e15 ? { left: 80 } : undefined}
       caption={caption}
       overlayHeader={overlayHeader}
       exportStats={exportStats}
@@ -102,7 +104,7 @@ function FvInner({
 
   const x = useMemo(() => scaleLinear().domain([0, years]).range([0, innerWidth]), [years, innerWidth])
   const y = useMemo(
-    () => scaleLinear().domain([0, maxY * 1.04]).range([innerHeight, 0]).nice(),
+    () => scaleLinear().domain([0, Math.min(maxY * 1.04, Number.MAX_VALUE)]).range([innerHeight, 0]).nice(),
     [maxY, innerHeight],
   )
 

@@ -51,6 +51,8 @@ export function CompoundInterestPage({ intro = true }: { intro?: boolean } = {})
 
   const scenario = useMemo(() => parseScenario(params), [params])
   const results = useMemo(() => computeResults(scenario), [scenario])
+  // Past about 10^308 the balance overflows to Infinity and cannot be shown.
+  const fits = Number.isFinite(results.headline)
 
   const update = useCallback(
     (patch: Partial<Scenario>) => {
@@ -155,10 +157,18 @@ export function CompoundInterestPage({ intro = true }: { intro?: boolean } = {})
           </div>
 
           <Card tone="raised" className={styles.panel}>
-            {active === 'overview' && <OverviewPanel scenario={scenario} results={results} />}
-            {active === 'breakdown' && <BreakdownPanel results={results} />}
-            {active === 'math' && <MathReport scenario={scenario} results={results} />}
-            {active === 'experiment' && (
+            {!fits && (
+              <Callout tone="note" label="Too large to compute">
+                At {scenario.ratePct.toLocaleString('en-US')}% for{' '}
+                {scenario.years.toLocaleString('en-US')} years, the balance passes 10
+                <sup>308</sup>, the largest number a computer can hold. Try a lower rate or fewer
+                years.
+              </Callout>
+            )}
+            {fits && active === 'overview' && <OverviewPanel scenario={scenario} results={results} />}
+            {fits && active === 'breakdown' && <BreakdownPanel results={results} />}
+            {fits && active === 'math' && <MathReport scenario={scenario} results={results} />}
+            {fits && active === 'experiment' && (
               <>
                 <StepHeader
                   title="Experiment"
@@ -167,7 +177,7 @@ export function CompoundInterestPage({ intro = true }: { intro?: boolean } = {})
                 <CompareView scenario={scenario} />
               </>
             )}
-            {active === 'frequency' && (
+            {fits && active === 'frequency' && (
               <>
                 <StepHeader
                   title="Does compounding more often matter?"

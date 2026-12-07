@@ -126,8 +126,8 @@ export function parseScenario(params: URLSearchParams): Scenario {
 
   return {
     principal: num(params, 'p', DEFAULT_SCENARIO.principal, 0, Number.MAX_SAFE_INTEGER),
-    ratePct: num(params, 'r', DEFAULT_SCENARIO.ratePct, 0, 40),
-    years: num(params, 't', DEFAULT_SCENARIO.years, 1, 100),
+    ratePct: num(params, 'r', DEFAULT_SCENARIO.ratePct, 0, 1000),
+    years: num(params, 't', DEFAULT_SCENARIO.years, 1, 1000),
     frequency,
     mode,
     contribution,

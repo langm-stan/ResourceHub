@@ -31,7 +31,7 @@ interface Variant {
 const VARIANTS: Variant[] = [
   { id: 'rate2x', label: 'Double the rate', apply: (s) => ({ ...s, ratePct: s.ratePct * 2 }) },
   { id: 'rateHalf', label: 'Half the rate', apply: (s) => ({ ...s, ratePct: s.ratePct / 2 }) },
-  { id: 'plus10', label: '10 more years', apply: (s) => ({ ...s, years: Math.min(60, s.years + 10) }) },
+  { id: 'plus10', label: '10 more years', apply: (s) => ({ ...s, years: s.years + 10 }) },
   { id: 'principal2x', label: 'Double the start', apply: (s) => ({ ...s, principal: s.principal * 2 }) },
 ]
 
@@ -89,9 +89,13 @@ export function CompareView({ scenario }: { scenario: Scenario }) {
       .filter((c): c is Curve => c !== null)
   }, [active, scenario])
 
+  // A variant whose balance passes the largest number a computer can hold
+  // (past about 10^308) stays in the table, as "more than $10³⁰⁸", but is
+  // left off the chart, which cannot place it.
   const curves = [base, ...ghosts]
-  const maxYears = Math.max(...curves.map((c) => c.scenario.years))
-  const maxBalance = Math.max(...curves.map((c) => c.finalBalance))
+  const plotted = curves.filter((c) => Number.isFinite(c.finalBalance))
+  const maxYears = Math.max(...plotted.map((c) => c.scenario.years))
+  const maxBalance = Math.max(...plotted.map((c) => c.finalBalance))
 
   function toggle(id: string) {
     setActive((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -126,10 +130,10 @@ export function CompareView({ scenario }: { scenario: Scenario }) {
         ratio={0.5}
         figure="Figure 3."
         caption="Each line is your scenario with a single parameter changed. The solid green line is your current setup."
-        margin={{ top: 20, right: 150, bottom: 36, left: 64 }}
+        margin={{ top: 20, right: 150, bottom: 36, left: maxBalance >= 1e15 ? 80 : 64 }}
         ariaLabel="Overlaid growth curves comparing variations of the scenario"
       >
-        <CompareInner curves={curves} maxYears={maxYears} maxBalance={maxBalance} />
+        <CompareInner curves={plotted} maxYears={maxYears} maxBalance={maxBalance} />
       </ChartFrame>
 
       <table className={styles.table}>
@@ -173,7 +177,7 @@ function CompareInner({
 }) {
   const { innerWidth, innerHeight } = useChart()
   const x = scaleLinear().domain([0, maxYears]).range([0, innerWidth])
-  const y = scaleLinear().domain([0, maxBalance * 1.04]).range([innerHeight, 0]).nice()
+  const y = scaleLinear().domain([0, Math.min(maxBalance * 1.04, Number.MAX_VALUE)]).range([innerHeight, 0]).nice()
 
   // The longest curve's points carry the hover's x grid; curves that end
   // sooner report NaN past their horizon and drop out of the tooltip.

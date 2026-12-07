@@ -47,15 +47,22 @@ export function FrequencyExplorer({ scenario }: { scenario: Scenario }) {
         <em>continuous compounding</em>, the limit as the number of periods goes to infinity.
       </p>
 
-      <ChartFrame
-        ratio={0.42}
-        figure="Figure 2."
-        caption={`Final balance on ${formatUSDWhole(P)} at ${scenario.ratePct}% over ${t} years, as compounding grows more frequent. The dashed line is the continuous limit.`}
-        margin={{ top: 24, right: 120, bottom: 40, left: 64 }}
-        ariaLabel="Points approaching the continuous-compounding limit as frequency increases"
-      >
-        <ConvergenceInner rows={rows} continuousBalance={continuousBalance} annualBalance={annualBalance} />
-      </ChartFrame>
+      {!Number.isFinite(continuousBalance) ? (
+        <Callout tone="note" label="Too large to chart">
+          Compounded more often, this balance passes 10<sup>308</sup>, the largest number a
+          computer can hold, so the chart is left out. The table shows each balance.
+        </Callout>
+      ) : (
+        <ChartFrame
+          ratio={0.42}
+          figure="Figure 2."
+          caption={`Final balance on ${formatUSDWhole(P)} at ${scenario.ratePct}% over ${t} years, as compounding grows more frequent. The dashed line is the continuous limit.`}
+          margin={{ top: 24, right: 120, bottom: 40, left: 64 }}
+          ariaLabel="Points approaching the continuous-compounding limit as frequency increases"
+        >
+          <ConvergenceInner rows={rows} continuousBalance={continuousBalance} annualBalance={annualBalance} />
+        </ChartFrame>
+      )}
 
       <div className={styles.tableWrap} tabIndex={0}>
         <table className={styles.table}>
@@ -114,7 +121,7 @@ function ConvergenceInner({
     .range([0, innerWidth])
     .padding(0.5)
   const yMin = annualBalance * 0.999
-  const yMax = continuousBalance * 1.001
+  const yMax = Math.min(continuousBalance * 1.001, Number.MAX_VALUE)
   const y = scaleLinear().domain([yMin, yMax]).range([innerHeight, 0]).nice()
 
   const hovered = hover == null ? null : rows[hover]
