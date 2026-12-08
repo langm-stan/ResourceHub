@@ -1,0 +1,24 @@
+/*
+ * Rate and horizon side by side, compounding (six options) taking the rest
+ * of the row. In a narrow panel (a phone) the three stack.
+ */
+.row {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--border-hairline);
+}
+
+@media (min-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.row label {
+  white-space: nowrap;
+}

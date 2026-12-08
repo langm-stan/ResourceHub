@@ -22,6 +22,7 @@ import {
 } from './state'
 import { PRESETS } from './presets'
 import { ParameterPanel } from './components/ParameterPanel'
+import { ChartControls } from './components/ChartControls'
 import { GrowthChart } from './components/GrowthChart'
 import { MathReport } from './components/MathReport'
 import { FrequencyExplorer } from './components/FrequencyExplorer'
@@ -165,7 +166,9 @@ export function CompoundInterestPage({ intro = true }: { intro?: boolean } = {})
                 years.
               </Callout>
             )}
-            {fits && active === 'overview' && <OverviewPanel scenario={scenario} results={results} />}
+            {fits && active === 'overview' && (
+              <OverviewPanel scenario={scenario} results={results} onChange={update} />
+            )}
             {fits && active === 'breakdown' && <BreakdownPanel results={results} />}
             {fits && active === 'math' && <MathReport scenario={scenario} results={results} />}
             {fits && active === 'experiment' && (
@@ -193,8 +196,18 @@ export function CompoundInterestPage({ intro = true }: { intro?: boolean } = {})
   )
 }
 
-function OverviewPanel({ scenario, results }: { scenario: Scenario; results: Results }) {
+function OverviewPanel({
+  scenario,
+  results,
+  onChange,
+}: {
+  scenario: Scenario
+  results: Results
+  onChange: (patch: Partial<Scenario>) => void
+}) {
   const isPv = scenario.mode === 'pv'
+  // The expanded chart carries its own controls, so it can be changed without closing it.
+  const controls = <ChartControls scenario={scenario} onChange={onChange} />
   if (isPv) {
     const pct =
       results.futureAmount > 0 ? formatPercent(results.headline / results.futureAmount, 1) : '0%'
@@ -223,7 +236,16 @@ function OverviewPanel({ scenario, results }: { scenario: Scenario; results: Res
           hint="Compounding in reverse: money promised in the future is worth less right now."
         />
         {stats}
-        <GrowthChart scenario={scenario} results={results} overlayHeader={stats} />
+        <GrowthChart
+          scenario={scenario}
+          results={results}
+          overlayHeader={
+            <>
+              {stats}
+              {controls}
+            </>
+          }
+        />
         <p className={styles.takeaway}>
           {formatUSDWhole(results.futureAmount)} promised in {scenario.years} years is worth only{' '}
           <strong>{formatUSDWhole(results.headline)}</strong> today, about {pct} of the future
@@ -258,7 +280,16 @@ function OverviewPanel({ scenario, results }: { scenario: Scenario; results: Res
         hint="The line is your balance over time. Notice that it curves upward: the growth speeds up."
       />
       {stats}
-      <GrowthChart scenario={scenario} results={results} overlayHeader={stats} />
+      <GrowthChart
+        scenario={scenario}
+        results={results}
+        overlayHeader={
+          <>
+            {stats}
+            {controls}
+          </>
+        }
+      />
       <p className={styles.takeaway}>
         Your {formatUSDWhole(scenario.principal)} becomes{' '}
         <strong>{formatUSDWhole(results.final.balance)}</strong> after {scenario.years} years. You

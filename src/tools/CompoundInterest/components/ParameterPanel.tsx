@@ -5,7 +5,7 @@ import type { Mode, Scenario } from '../state'
 import styles from './ParameterPanel.module.css'
 import { FREQUENCY_ADVERB } from '../../../lib/finance/types'
 
-const FREQ_OPTIONS: Segment<FrequencyName>[] = [
+export const FREQ_OPTIONS: Segment<FrequencyName>[] = [
   { value: 'annual', label: 'Annual' },
   { value: 'semiannual', label: 'Semi' },
   { value: 'quarterly', label: 'Quarterly' },

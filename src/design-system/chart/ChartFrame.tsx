@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useResizeObserver } from '../../hooks/useResizeObserver'
 import { downloadSvgAsPng, slugForFilename, type ExportStat } from './downloadPng'
@@ -273,6 +282,44 @@ export function ChartFrame({
     })
   }
 
+  /* In the expanded view the chart takes the height the panel has left once
+     its title, header (stats, sometimes controls) and caption are placed, so
+     the whole panel fits the window without scrolling. "Chrome" is the
+     panel's height less the chart's. */
+  const panelRef = useRef<HTMLDivElement>(null)
+  const canvasBoxRef = useRef<HTMLDivElement>(null)
+  const [chrome, setChrome] = useState(0)
+  const [viewHeight, setViewHeight] = useState(() =>
+    typeof window === 'undefined' ? 900 : window.innerHeight,
+  )
+  const measureChrome = () => {
+    const panel = panelRef.current
+    const box = canvasBoxRef.current
+    if (!panel || !box) return
+    const next = panel.scrollHeight - box.offsetHeight
+    setChrome((prev) => (Math.abs(prev - next) > 2 ? next : prev))
+  }
+  useLayoutEffect(() => {
+    if (expanded) measureChrome()
+  })
+  useEffect(() => {
+    if (!expanded) return
+    const onResize = () => {
+      setViewHeight(window.innerHeight)
+      measureChrome()
+    }
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [expanded])
+  // Never shorter than 240px, the least that still reads on a projector.
+  const overlayMaxHeight = Math.max(
+    240,
+    Math.round(
+      Math.min(viewHeight * 0.66, chrome > 0 ? viewHeight * 0.96 - chrome - 8 : Number.POSITIVE_INFINITY),
+    ),
+  )
+
   useEffect(() => {
     if (!expanded) return
     const onKey = (e: KeyboardEvent) => {
@@ -369,7 +416,11 @@ export function ChartFrame({
             aria-label={shownTitle ?? 'Expanded chart'}
             onClick={() => setExpanded(false)}
           >
-            <div className={styles.overlayPanel} onClick={(e) => e.stopPropagation()}>
+            <div
+              ref={panelRef}
+              className={styles.overlayPanel}
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
                 type="button"
                 className={styles.closeBtn}
@@ -399,7 +450,7 @@ export function ChartFrame({
                   )}
                 </div>
               )}
-              <div className={styles.overlayCanvas}>
+              <div ref={canvasBoxRef} className={styles.overlayCanvas}>
                 {/* Fill the wide panel, but never taller than the viewport
                     leaves room for (header, caption, padding). On a phone
                     the panel is the screen, and the chart takes all of it
@@ -407,7 +458,7 @@ export function ChartFrame({
                 <MeasuredCanvas
                   fill={phone}
                   ratio={0.46}
-                  maxHeight={Math.max(360, Math.round(window.innerHeight * 0.66))}
+                  maxHeight={overlayMaxHeight}
                   margin={margin}
                   ariaLabel={ariaLabel}
                 >
